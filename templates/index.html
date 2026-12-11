@@ -1,0 +1,233 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Management System</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f3f6fc;
+            color: #26344a;
+        }
+
+        header {
+            background: #183b70;
+            color: white;
+            padding: 22px 35px;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 26px;
+        }
+
+        header p {
+            margin-bottom: 0;
+            color: #dce8ff;
+        }
+
+        .container {
+            max-width: 1050px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 3px 12px #00000010;
+        }
+
+        .count {
+            font-size: 32px;
+            color: #2365bd;
+            font-weight: bold;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0 15px;
+            border: 1px solid #ccd5e3;
+            border-radius: 6px;
+        }
+
+        button {
+            background: #2365bd;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #174b91;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 14px;
+            border-bottom: 1px solid #e5eaf1;
+            text-align: left;
+        }
+
+        th {
+            background: #edf3fc;
+        }
+
+        .delete {
+            background: #dc4545;
+        }
+
+        @media(max-width: 600px) {
+            .card {
+                padding: 15px;
+                overflow-x: auto;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>Student Management System</h1>
+    <p>DevOps Mini Project | Manage Student Records</p>
+</header>
+
+<div class="container">
+
+    <div class="card">
+        <h2>Dashboard Overview</h2>
+        <p>Total Students</p>
+        <div class="count" id="total">0</div>
+    </div>
+
+    <div class="card">
+        <h2>Add New Student</h2>
+
+        <form id="studentForm">
+            <label>Student Name</label>
+            <input id="name" type="text"
+                   placeholder="Enter student name" required>
+
+            <label>Roll Number</label>
+            <input id="roll" type="text"
+                   placeholder="Enter roll number" required>
+
+            <label>Department</label>
+            <input id="department" type="text"
+                   placeholder="Enter department" required>
+
+            <button type="submit">Add Student</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Student Records</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Roll Number</th>
+                    <th>Department</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody id="studentList"></tbody>
+        </table>
+    </div>
+
+</div>
+
+<script>
+    async function loadStudents() {
+        const response = await fetch("/students");
+        const students = await response.json();
+
+        document.getElementById("total").textContent =
+            students.length;
+
+        const list = document.getElementById("studentList");
+        list.innerHTML = "";
+
+        students.forEach((student, index) => {
+            const row = document.createElement("tr");
+
+            [student.name, student.roll_no, student.department]
+                .forEach(value => {
+                    const cell = document.createElement("td");
+                    cell.textContent = value || "";
+                    row.appendChild(cell);
+                });
+
+            const action = document.createElement("td");
+            const button = document.createElement("button");
+
+            button.textContent = "Delete";
+            button.className = "delete";
+
+            button.onclick = () => deleteStudent(index);
+
+            action.appendChild(button);
+            row.appendChild(action);
+            list.appendChild(row);
+        });
+    }
+
+    document.getElementById("studentForm")
+        .addEventListener("submit", async function(event) {
+            event.preventDefault();
+
+            const student = {
+                name: document.getElementById("name").value,
+                roll_no: document.getElementById("roll").value,
+                department: document.getElementById("department").value
+            };
+
+            const response = await fetch("/students", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(student)
+            });
+
+            if (response.ok) {
+                this.reset();
+                loadStudents();
+            } else {
+                alert("Unable to add student");
+            }
+        });
+
+    async function deleteStudent(index) {
+        const response = await fetch("/students/" + index, {
+            method: "DELETE"
+        });
+
+        if (response.ok) {
+            loadStudents();
+        }
+    }
+
+    loadStudents();
+</script>
+
+</body>
+</html>
